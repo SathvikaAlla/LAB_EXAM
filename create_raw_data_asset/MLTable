@@ -1,0 +1,11 @@
+$schema: https://azuremlschemas.azureedge.net/latest/MLTable.schema.json
+
+type: mltable
+paths:
+  - file: ./personas.parquet
+
+transformations:
+    - read_parquet:
+        include_path_column: false
+    
+    - keep_columns: ['character_id', 'character_name', 'house_affiliation', 'region', 'primary_role', 'alignment', 'status', 'species', 'honour_1to5', 'ruthlessness_1to5', 'intelligence_1to5', 'combat_skill_1to5', 'diplomacy_1to5', 'leadership_1to5', 'trait_strategic', 'trait_impulsive', 'trait_charismatic', 'trait_vengeful', 'trait_loyal', 'trait_scheming', 'feature_set_version']

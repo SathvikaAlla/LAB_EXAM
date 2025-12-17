@@ -1,0 +1,79 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+display_name: got_persona_cls
+
+inputs:
+  target_col: house_affiliation
+  test_size: 0.2
+  seed: 42
+  stratify: 1
+  input_data:
+    type: mltable
+    path: azureml:got-personas-1@latest
+  min_samples_leaf: 1
+  min_samples_split: 2
+  max_depth: 5
+  random_state: 42
+
+outputs: 
+  output_model:
+    mode: upload
+  registration_details:
+    mode: upload
+  train_data:
+    mode: upload
+  test_data:
+    mode: upload
+
+jobs:
+  data_prep:
+    type: command
+    component: azureml:got_persona_data_prep:0.1.2
+    
+    inputs:
+      input_data: ${{parent.inputs.input_data}}
+      target_col:  ${{parent.inputs.target_col}}
+      test_size:  ${{parent.inputs.test_size}}
+      seed:  ${{parent.inputs.seed}}
+      stratify:  ${{parent.inputs.stratify}}
+
+    outputs:
+      out_train: 
+        mode: rw_mount
+        path: ${{parent.outputs.train_data}}
+      out_test: 
+        mode: rw_mount
+        path: ${{parent.outputs.test_data}}
+  
+  training:
+    type: command
+    component: azureml:got_persona_train_dt:0.1.8
+    
+    inputs:
+      test_ready: ${{parent.jobs.data_prep.outputs.out_test}}
+      train_ready:  ${{parent.jobs.data_prep.outputs.out_train}}
+      target_col:  ${{parent.inputs.target_col}}
+      max_depth:  ${{parent.inputs.max_depth}}
+      min_samples_split:  ${{parent.inputs.min_samples_split}}
+      random_state:  ${{parent.inputs.random_state}}
+      min_samples_leaf:  ${{parent.inputs.min_samples_leaf}}
+
+    outputs:
+      output_model: 
+        mode: rw_mount
+        path: ${{parent.outputs.output_model}}
+    
+  
+  register:
+    type: command
+    component: azureml://registries/azureml/components/register_model/versions/0.0.21
+    inputs:
+      model_name: got-persona-cls
+      model_type: custom_model
+      model_path: ${{parent.jobs.training.outputs.output_model}} 
+    outputs:
+      registration_details_folder: ${{parent.outputs.registration_details}} 
+
+
+settings:
+  default_compute: azureml:cli-created-machine-v1

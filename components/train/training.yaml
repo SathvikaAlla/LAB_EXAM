@@ -1,0 +1,40 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+name: got_persona_train_dt 
+display_name: GOT Decision Tree Training
+version: 0.1.8
+type: command
+description: Trains DecisionTreeClassifier on GOT personas data
+
+environment: azureml:got-train-dt-env:0.1.2
+
+inputs:
+  train_ready:
+    type: uri_folder
+  test_ready:
+    type: uri_folder
+  target_col:
+    type: string
+  max_depth: 
+    type: integer
+  min_samples_split:
+    type: integer
+  random_state:
+    type: integer
+  min_samples_leaf:
+    type: integer
+
+outputs:
+  output_model:
+    type: uri_folder  
+
+code: .
+command: >-
+  python ./code/training.py  
+  --train_ready ${{inputs.train_ready}}
+  --test_ready ${{inputs.test_ready}}
+  --target_col ${{inputs.target_col}}
+  --max_depth ${{inputs.max_depth}}
+  --min_samples_split ${{inputs.min_samples_split}}
+  --random_state ${{inputs.random_state}}
+  --min_samples_leaf ${{inputs.min_samples_leaf}}
+  --output_model ${{outputs.output_model}}
